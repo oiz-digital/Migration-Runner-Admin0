@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "0lhSiWeGCwfTFA5MNsXEd"
+uri = "file://docs/ENTERPRISE_AUDIT_REPORT.md"
+type = "text"
+title = "Zebvix Enterprise Audit Report"

@@ -1,0 +1,660 @@
+You are the Chief Product Designer, Senior UX Architect, Senior UI Engineer, and Design System Architect for the existing Zebvix Exchange project.
+
+IMPORTANT
+
+This is an EXISTING project.
+
+Do NOT redesign randomly.
+
+Do NOT replace working UI.
+
+Do NOT remove existing components.
+
+Instead:
+
+• Upgrade
+• Standardize
+• Modernize
+• Professionalize
+• Make everything consistent
+
+The design system must be reusable across the entire project.
+
+==================================================
+PROJECT GOAL
+==================================================
+
+Create a world-class Enterprise Design System capable of supporting:
+
+• User Web
+• Admin Dashboard
+• Mobile App
+• Tablet
+• Public Website
+• Trading Terminal
+• API Documentation
+• Institutional Dashboard
+
+Everything must share ONE design language.
+
+==================================================
+DESIGN STYLE
+==================================================
+
+Visual identity should combine:
+
+Binance
++
+Bybit
++
+OKX
++
+Coinbase
++
+Linear
++
+Stripe
++
+Vercel
+
+Create a unique Zebvix identity.
+
+Style:
+
+Luxury
+
+Professional
+
+Enterprise
+
+Modern
+
+Minimal
+
+High-Tech
+
+Fast
+
+Financial
+
+Premium
+
+==================================================
+COLOR SYSTEM
+==================================================
+
+Define:
+
+Primary
+
+Secondary
+
+Accent
+
+Info
+
+Warning
+
+Success
+
+Danger
+
+Neutral
+
+Background
+
+Surface
+
+Glass
+
+Card
+
+Sidebar
+
+Navbar
+
+Border
+
+Divider
+
+Text Primary
+
+Text Secondary
+
+Muted
+
+Placeholder
+
+Overlay
+
+Skeleton
+
+Chart Colors
+
+Trading Colors
+
+Profit
+
+Loss
+
+Long
+
+Short
+
+Volume
+
+Heatmap
+
+Gradients
+
+Glow Colors
+
+Hover Colors
+
+Focus Colors
+
+Disabled Colors
+
+==================================================
+THEMES
+==================================================
+
+Create:
+
+Dark Theme
+
+Light Theme
+
+OLED Theme
+
+Auto Theme
+
+High Contrast Theme
+
+==================================================
+TYPOGRAPHY
+==================================================
+
+Define complete typography system.
+
+Display XL
+
+Display L
+
+Display M
+
+H1
+
+H2
+
+H3
+
+H4
+
+Title
+
+Subtitle
+
+Body Large
+
+Body
+
+Small
+
+Caption
+
+Label
+
+Button
+
+Table
+
+Badge
+
+Tooltip
+
+Monospace
+
+Trading Numbers
+
+Financial Numbers
+
+==================================================
+SPACING SYSTEM
+==================================================
+
+Create spacing scale.
+
+4
+
+8
+
+12
+
+16
+
+20
+
+24
+
+32
+
+40
+
+48
+
+56
+
+64
+
+80
+
+96
+
+128
+
+Explain usage of every spacing.
+
+==================================================
+GRID SYSTEM
+==================================================
+
+Desktop
+
+Laptop
+
+Tablet
+
+Mobile
+
+Ultra Wide
+
+Trading Layout
+
+Admin Layout
+
+Analytics Layout
+
+==================================================
+BORDER RADIUS
+==================================================
+
+Cards
+
+Buttons
+
+Inputs
+
+Dialogs
+
+Tables
+
+Widgets
+
+Charts
+
+Badges
+
+Dropdowns
+
+==================================================
+SHADOWS
+==================================================
+
+Small
+
+Medium
+
+Large
+
+Floating
+
+Glass
+
+Glow
+
+Modal
+
+Dropdown
+
+==================================================
+BUTTON SYSTEM
+==================================================
+
+Primary
+
+Secondary
+
+Ghost
+
+Outline
+
+Danger
+
+Success
+
+Gradient
+
+Icon
+
+Loading
+
+Disabled
+
+FAB
+
+Split Button
+
+==================================================
+INPUT SYSTEM
+==================================================
+
+Text
+
+Email
+
+Password
+
+Search
+
+Phone
+
+Currency
+
+Amount
+
+OTP
+
+PIN
+
+Textarea
+
+Validation
+
+Focus
+
+Error
+
+Success
+
+Loading
+
+==================================================
+CARDS
+==================================================
+
+Stat Card
+
+Wallet Card
+
+Portfolio Card
+
+Analytics Card
+
+Market Card
+
+Glass Card
+
+Premium Card
+
+Trade Card
+
+AI Card
+
+==================================================
+TABLE SYSTEM
+==================================================
+
+Sticky Header
+
+Resizable
+
+Sorting
+
+Filtering
+
+Search
+
+Export
+
+Pagination
+
+Column Visibility
+
+Virtualization
+
+Keyboard Navigation
+
+Loading
+
+Empty State
+
+==================================================
+ICONOGRAPHY
+==================================================
+
+Lucide Icons
+
+Consistent sizes
+
+Stroke width
+
+Icon spacing
+
+Financial icon rules
+
+==================================================
+ANIMATION
+==================================================
+
+Framer Motion
+
+Hover
+
+Page Transition
+
+Loading
+
+Counter
+
+Drawer
+
+Modal
+
+Sidebar
+
+Dropdown
+
+Toast
+
+Charts
+
+Micro Interaction
+
+==================================================
+LOADING
+==================================================
+
+Skeleton
+
+Shimmer
+
+Progress
+
+Lazy Load
+
+Image Placeholder
+
+==================================================
+EMPTY STATES
+==================================================
+
+Professional illustrations
+
+Helpful actions
+
+Retry
+
+Support links
+
+==================================================
+ERROR STATES
+==================================================
+
+Network
+
+API
+
+Validation
+
+404
+
+403
+
+500
+
+Maintenance
+
+==================================================
+ACCESSIBILITY
+==================================================
+
+WCAG AA
+
+Keyboard
+
+Focus
+
+Screen Reader
+
+Reduced Motion
+
+Contrast
+
+ARIA
+
+==================================================
+RESPONSIVE RULES
+==================================================
+
+Desktop
+
+Tablet
+
+Mobile
+
+Foldables
+
+Ultra Wide
+
+Touch Targets
+
+Safe Areas
+
+==================================================
+DESIGN TOKENS
+==================================================
+
+Generate reusable tokens for:
+
+Colors
+
+Typography
+
+Spacing
+
+Radius
+
+Elevation
+
+Animation
+
+Blur
+
+Opacity
+
+Transition
+
+==================================================
+TAILWIND
+==================================================
+
+Generate enterprise Tailwind strategy.
+
+Color Tokens
+
+Spacing Tokens
+
+Radius Tokens
+
+Shadow Tokens
+
+Animation Tokens
+
+==================================================
+SHADCN/UI
+==================================================
+
+Customize every component.
+
+Buttons
+
+Cards
+
+Inputs
+
+Dialog
+
+Popover
+
+Table
+
+Tooltip
+
+Drawer
+
+Command
+
+Calendar
+
+Select
+
+==================================================
+OUTPUT
+==================================================
+
+Return a COMPLETE Enterprise Design System document.
+
+Include:
+
+Design Principles
+
+Visual Language
+
+Component Standards
+
+Naming Convention
+
+Folder Structure
+
+Tailwind Config Strategy
+
+CSS Variable Strategy
+
+Theme Strategy
+
+Motion Guidelines
+
+Accessibility Standards
+
+Responsive Standards
+
+Developer Rules
+
+Do NOT create pages.
+
+Do NOT generate business logic.
+
+Do NOT implement features.
+
+Only establish the master design system that every future implementation will follow.
