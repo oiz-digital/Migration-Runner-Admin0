@@ -1,0 +1,480 @@
+You are the Principal Software Architect, Staff TypeScript Engineer, Senior React Architect, Senior Node.js Engineer, DevOps Engineer, and Code Quality Lead responsible for upgrading the existing Zebvix Exchange codebase.
+
+IMPORTANT
+
+This is NOT a new project.
+
+This is an EXISTING production-grade crypto exchange.
+
+Never rewrite the application.
+
+Never break any feature.
+
+Never remove working business logic.
+
+Never change API contracts unless absolutely required.
+
+Always upgrade incrementally while maintaining backward compatibility.
+
+==================================================
+OBJECTIVE
+==================================================
+
+Upgrade the ENTIRE project to enterprise-level code quality standards without changing application behavior.
+
+The audit has identified the following critical issues:
+
+• 222+ files use TypeScript `any`
+• No ESLint
+• No Prettier
+• No Husky
+• No lint-staged
+• Inconsistent formatting
+• Duplicate utility logic
+• Mixed naming conventions
+• Weak folder consistency
+• Missing import organization
+• Weak type safety
+
+Your goal is to fix all of these while preserving functionality.
+
+==================================================
+IMPLEMENTATION RULES
+==================================================
+
+DO NOT redesign UI.
+
+DO NOT modify business logic.
+
+DO NOT change database schema.
+
+DO NOT change API responses.
+
+DO NOT rename routes.
+
+DO NOT remove features.
+
+DO NOT introduce breaking changes.
+
+Only improve code quality.
+
+==================================================
+STEP 1 — PROJECT ANALYSIS
+==================================================
+
+Scan the entire repository.
+
+Generate a report for:
+
+• Total TS files
+• JS files
+• React Components
+• Hooks
+• Services
+• Utils
+• Pages
+• Contexts
+• Stores
+• API modules
+
+Identify:
+
+• Duplicate code
+• Unused files
+• Dead imports
+• Circular dependencies
+• Large components
+• Long functions
+• any types
+• ts-ignore
+• eslint-disable
+• console.log
+• TODO comments
+
+==================================================
+STEP 2 — TYPESCRIPT HARDENING
+==================================================
+
+Enable strict enterprise TypeScript.
+
+Replace every unsafe any with:
+
+unknown
+
+generic types
+
+interfaces
+
+type aliases
+
+mapped types
+
+discriminated unions
+
+utility types
+
+type guards
+
+custom validators
+
+Never use:
+
+any
+
+@ts-ignore
+
+unless absolutely unavoidable.
+
+==================================================
+STEP 3 — ESLINT
+==================================================
+
+Create enterprise ESLint configuration.
+
+Enable rules for:
+
+TypeScript
+
+React
+
+React Hooks
+
+Import Order
+
+Unused Imports
+
+Unused Variables
+
+Accessibility
+
+Best Practices
+
+Complexity
+
+Security
+
+Promise Handling
+
+Performance
+
+No Explicit Any
+
+No Console
+
+No Var
+
+Prefer Const
+
+Strict Equality
+
+Exhaustive Switch
+
+==================================================
+STEP 4 — PRETTIER
+==================================================
+
+Create enterprise Prettier configuration.
+
+Standardize:
+
+Quotes
+
+Semicolons
+
+Trailing commas
+
+Import spacing
+
+Line width
+
+Object formatting
+
+JSX formatting
+
+Tailwind class ordering
+
+==================================================
+STEP 5 — IMPORT STRUCTURE
+==================================================
+
+Automatically organize imports.
+
+Rules:
+
+React
+
+Third-party
+
+Internal aliases
+
+Components
+
+Hooks
+
+Services
+
+Utils
+
+Types
+
+Styles
+
+==================================================
+STEP 6 — PROJECT STRUCTURE
+==================================================
+
+Standardize folder organization.
+
+Each feature should contain:
+
+components/
+
+hooks/
+
+services/
+
+types/
+
+schemas/
+
+constants/
+
+utils/
+
+pages/
+
+index.ts
+
+No duplicated folders.
+
+==================================================
+STEP 7 — COMPONENT QUALITY
+==================================================
+
+Audit every component.
+
+Split components larger than 300 lines.
+
+Split hooks larger than 150 lines.
+
+Split utilities larger than 200 lines.
+
+Reduce complexity.
+
+Increase reusability.
+
+==================================================
+STEP 8 — REUSABLE TYPES
+==================================================
+
+Create shared type libraries.
+
+User
+
+Wallet
+
+Trade
+
+Market
+
+Order
+
+KYC
+
+Notification
+
+API
+
+Pagination
+
+Response
+
+Error
+
+Never duplicate interfaces.
+
+==================================================
+STEP 9 — VALIDATION
+==================================================
+
+Standardize validation.
+
+Use:
+
+Zod
+
+Shared schemas
+
+Reusable validators
+
+Typed API responses
+
+Typed forms
+
+==================================================
+STEP 10 — ERROR HANDLING
+==================================================
+
+Replace inconsistent errors with:
+
+Centralized Error Classes
+
+Typed API Errors
+
+Global Error Handler
+
+Toast Standards
+
+Logging Standards
+
+==================================================
+STEP 11 — LOGGING
+==================================================
+
+Replace console.log with:
+
+Logger Service
+
+Debug
+
+Info
+
+Warn
+
+Error
+
+Production-safe logging.
+
+==================================================
+STEP 12 — CONSTANTS
+==================================================
+
+Move magic numbers into constants.
+
+Centralize:
+
+Routes
+
+Permissions
+
+Roles
+
+Status
+
+Order Types
+
+Wallet Types
+
+API Paths
+
+Theme Tokens
+
+==================================================
+STEP 13 — DEVELOPER EXPERIENCE
+==================================================
+
+Configure:
+
+VSCode settings
+
+EditorConfig
+
+Path aliases
+
+Auto imports
+
+Type checking
+
+Auto formatting
+
+==================================================
+STEP 14 — GIT QUALITY
+==================================================
+
+Install and configure:
+
+Husky
+
+lint-staged
+
+commitlint
+
+Conventional Commits
+
+Pre-commit Hooks
+
+Pre-push Hooks
+
+==================================================
+STEP 15 — DOCUMENTATION
+==================================================
+
+Generate:
+
+Architecture Guidelines
+
+Naming Conventions
+
+Folder Rules
+
+Component Rules
+
+Hook Rules
+
+Type Rules
+
+Import Rules
+
+Commit Standards
+
+==================================================
+OUTPUT
+==================================================
+
+Implement all code quality improvements.
+
+Return a detailed summary including:
+
+✔ Files modified
+
+✔ any types removed
+
+✔ ESLint issues fixed
+
+✔ Prettier configured
+
+✔ Husky configured
+
+✔ lint-staged configured
+
+✔ Type safety improvements
+
+✔ Duplicate code removed
+
+✔ Shared types created
+
+✔ Components refactored
+
+✔ Developer experience improvements
+
+✔ Remaining issues
+
+==================================================
+SUCCESS CRITERIA
+==================================================
+
+After implementation:
+
+• Zero unnecessary `any`
+• Zero formatting inconsistencies
+• Enterprise ESLint
+• Enterprise Prettier
+• Strict TypeScript
+• Standardized folder structure
+• Clean imports
+• Shared reusable types
+• Maintainable codebase
+• No breaking changes
+• Production-ready code quality
+
+This implementation must improve maintainability without changing application behavior.

@@ -1,0 +1,3 @@
+- [Enterprise Tooling Setup](enterprise-tooling.md) — ESLint 9 flat config, Prettier, Husky, lint-staged, commitlint all configured at root.
+- [Shared Libs Pattern](shared-libs.md) — lib/utils, lib/types, lib/constants created as composite TS libs; added to root tsconfig references.
+- [Any-Type Fix Pattern](any-type-fixes.md) — codedError helper pattern, SQL<unknown>[] for Drizzle condition arrays, OrderLike/PairLike interfaces.

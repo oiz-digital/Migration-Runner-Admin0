@@ -12,6 +12,55 @@ import { COMPANY_CIN, COMPANY_GST, COMPANY_PAN, COMPANY_ADDRESS } from "../lib/c
 import { creditTradingFeeReferralChain } from "../lib/trading-fee-referral";
 import { triggerCopyTrades } from "../lib/copy-engine";
 import { logger } from "../lib/logger";
+import type { SQL } from "drizzle-orm";
+
+// ─── Local types (replace `any` in internal helpers) ─────────────────────
+/** Minimal order shape needed by Redis fan-out helpers. */
+interface OrderLike {
+  id: number;
+  userId: number;
+  pairId: number;
+  side: string;
+  type: string;
+  price: string | number;
+  qty: string | number;
+  filledQty?: string | number | null;
+  status: string;
+}
+
+/** Minimal pair shape needed by Redis fan-out helpers. */
+interface PairLike {
+  id: number;
+  symbol: string;
+  quoteCoinId: number;
+  baseCoinId: number;
+  tradingEnabled?: boolean;
+  status?: string;
+  minQty?: string | number | null;
+  maxQty?: string | number | null;
+  minNotional?: string | number | null;
+  marketSlippagePct?: string | number | null;
+}
+
+/** Minimal trade shape needed by Redis fan-out helpers. */
+interface TradeLike {
+  id: number;
+  pairId: number;
+  side: "buy" | "sell";
+  price: string | number;
+  qty: string | number;
+  fee: string | number;
+  userId: number;
+}
+
+/** Drizzle transaction type — derived without importing internals. */
+type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Create a typed error with an HTTP status code (avoids `any` casts). */
+interface CodedError extends Error { code: number }
+function codedError(message: string, code: number): CodedError {
+  return Object.assign(new Error(message), { code });
+}
 
 // ─── Zod schemas ─────────────────────────────────────────────────────────
 // Stricter than the historical placeSpotOrder() guard — we validate types &
@@ -41,7 +90,7 @@ const PlaceOrderBody = z.object({
     ctx.addIssue({ code: "custom", path: ["stopPrice"], message: "stopPrice required for stop orders" });
 });
 
-async function pushOrderToRedis(o: any, pair: any, action: "new" | "cancel" | "fill") {
+async function pushOrderToRedis(o: OrderLike, pair: PairLike | null, action: "new" | "cancel" | "fill") {
   const symbol = pair?.symbol ?? `pair-${o.pairId}`;
   const score = (o.side === "buy" ? -1 : 1) * Number(o.price);
   const member = JSON.stringify({ id: o.id, userId: o.userId, side: o.side, type: o.type, price: Number(o.price), qty: Number(o.qty), filledQty: Number(o.filledQty ?? 0), status: o.status, ts: Date.now() });
@@ -57,7 +106,7 @@ async function pushOrderToRedis(o: any, pair: any, action: "new" | "cancel" | "f
   await rPublish(`orders.user.${o.userId}`, { action, order: JSON.parse(member) });
 }
 
-async function pushTradeToRedis(trade: any, pair: any) {
+async function pushTradeToRedis(trade: TradeLike, pair: PairLike | null) {
   const symbol = pair?.symbol ?? `pair-${trade.pairId}`;
   const payload = JSON.stringify({ id: trade.id, pairId: trade.pairId, side: trade.side, price: Number(trade.price), qty: Number(trade.qty), fee: Number(trade.fee), userId: trade.userId, ts: Date.now() });
   await rLpush(`trades:${symbol}`, payload);
@@ -115,7 +164,7 @@ async function availableQtyForSide(symbol: string, side: "buy" | "sell", limitPr
 
 /** Cancel order + refund locked balance. Used when post_only or FOK
  *  pre-checks fail so the lock from the DB transaction is unwound. */
-async function cancelOrderAndRefund(order: any, userId: number, pair: any, vipTier: number, quoteWalletType: string): Promise<void> {
+async function cancelOrderAndRefund(order: OrderLike, userId: number, pair: PairLike, vipTier: number, quoteWalletType: string): Promise<void> {
   await db.transaction(async (tx) => {
     const fees = await getSpotFeeRates(vipTier);
     if (order.side === "buy") {
@@ -143,7 +192,7 @@ async function cancelOrderAndRefund(order: any, userId: number, pair: any, vipTi
   });
 }
 
-async function ensureWallet(tx: any, userId: number, coinId: number, walletType: string) {
+async function ensureWallet(tx: DbTransaction, userId: number, coinId: number, walletType: string) {
   const [w] = await tx.select().from(walletsTable)
     .where(and(eq(walletsTable.userId, userId), eq(walletsTable.coinId, coinId), eq(walletsTable.walletType, walletType)))
     .for("update").limit(1);
@@ -171,7 +220,7 @@ router.get("/orders", requireAuth, async (req, res): Promise<void> => {
   const pageLimit = Math.min(200, Math.max(1, Number(req.query.limit) || 100));
 
   // ── Spot orders ──────────────────────────────────────────────────────────
-  const spotConds = [eq(ordersTable.userId, userId), eq(ordersTable.isBot, 0)] as any[];
+  const spotConds = [eq(ordersTable.userId, userId), eq(ordersTable.isBot, 0)] as SQL<unknown>[];
   if (statusQ !== "all") spotConds.push(eq(ordersTable.status, statusQ));
   if (cursorId) spotConds.push(lt(ordersTable.id, cursorId));
   const spotRows = await db.select().from(ordersTable)
@@ -182,7 +231,7 @@ router.get("/orders", requireAuth, async (req, res): Promise<void> => {
   // ── Futures orders ───────────────────────────────────────────────────────
   // Mirror the spot status filter so closed futures orders don't bleed into
   // the "Open Orders" panel (futures statuses are uppercase: OPEN/PARTIAL/FILLED/CANCELLED).
-  const futConds = [eq(futuresOrdersTable.userId, userId), eq(futuresOrdersTable.isBot, 0)] as any[];
+  const futConds = [eq(futuresOrdersTable.userId, userId), eq(futuresOrdersTable.isBot, 0)] as SQL<unknown>[];
   if (statusQ !== "all") {
     if (statusQ === "open") {
       futConds.push(or(eq(futuresOrdersTable.status, "OPEN"), eq(futuresOrdersTable.status, "PARTIAL"))!);
@@ -264,7 +313,7 @@ router.get("/trades", requireAuth, async (req, res): Promise<void> => {
   // Optional symbol filter — accepts both "BTCUSDT" and "BTC/USDT" forms so
   // mobile + web can share the same call. Resolve to pairId server-side.
   const symbolRaw = String(req.query.symbol || "").toUpperCase().trim();
-  const conds: any[] = [
+  const conds: SQL<unknown>[] = [
     eq(tradesTable.userId, userId),
     // tradesTable has no is_bot column; filter via the parent order. NOT EXISTS
     // is faster than a subselect IN (...) because it short-circuits per row.
@@ -467,11 +516,11 @@ export async function placeSpotOrder(opts: {
   const { userId, vipTier, pairId, side, type, qty, price, stopPrice, slPrice, tpPrice } = opts;
   const ALL_TYPES = ["limit","market","ioc","fok","post_only","stop_limit","stop_market"];
   if (!pairId || !["buy","sell"].includes(side) || !ALL_TYPES.includes(type)) {
-    const e: any = new Error("pairId, side(buy/sell), type required"); e.code = 400; throw e;
+    throw codedError("pairId, side(buy/sell), type required", 400);
   }
   const qtyNum = Number(qty);
   if (!Number.isFinite(qtyNum) || qtyNum <= 0) {
-    const e: any = new Error("qty must be positive"); e.code = 400; throw e;
+    throw codedError("qty must be positive", 400);
   }
 
   const isStopType    = type === "stop_limit" || type === "stop_market";
@@ -481,25 +530,24 @@ export async function placeSpotOrder(opts: {
 
   const created = await db.transaction(async (tx) => {
       const [pair] = await tx.select().from(pairsTable).where(eq(pairsTable.id, Number(pairId))).limit(1);
-      if (!pair) { const e: any = new Error("Pair not found"); e.code = 404; throw e; }
+      if (!pair) { throw codedError("Pair not found", 404); }
       // Determine wallet type for quote coin (INR = "inr", all crypto = "spot")
       const pairCoins = await tx.select({ id: coinsTable.id, symbol: coinsTable.symbol })
         .from(coinsTable).where(or(eq(coinsTable.id, pair.baseCoinId), eq(coinsTable.id, pair.quoteCoinId)));
       const quoteWalletType = pairCoins.find((c: any) => c.id === pair.quoteCoinId)?.symbol === "INR" ? "inr" : "spot";
-      if (!pair.tradingEnabled || pair.status !== "active") { const e: any = new Error("Trading disabled for this pair"); e.code = 400; throw e; }
+      if (!pair.tradingEnabled || pair.status !== "active") { throw codedError("Trading disabled for this pair", 400); }
       if (pair.tradingStartAt && pair.tradingStartAt.getTime() > Date.now()) {
-        const e: any = new Error("Trading not yet started"); e.code = 400; throw e;
+        throw codedError("Trading not yet started", 400);
       }
       const minQty = Number(pair.minQty);
-      if (minQty > 0 && qtyNum < minQty) { const e: any = new Error(`Min qty is ${minQty}`); e.code = 400; throw e; }
+      if (minQty > 0 && qtyNum < minQty) { throw codedError(`Min qty is ${minQty}`, 400); }
       const maxQty = Number(pair.maxQty);
-      if (maxQty > 0 && qtyNum > maxQty) { const e: any = new Error(`Max qty is ${maxQty}`); e.code = 400; throw e; }
-      const minNotional = Number((pair as any).minNotional ?? 0);
+      if (maxQty > 0 && qtyNum > maxQty) { throw codedError(`Max qty is ${maxQty}`, 400); }
+      const minNotional = Number(pair.minNotional ?? 0);
       if (minNotional > 0 && price != null) {
         const notionalCheck = qtyNum * Number(price);
         if (notionalCheck < minNotional) {
-          const e: any = new Error(`Order value too small — minimum notional is ${minNotional} ${(pair as any).quoteSymbol ?? ""}`);
-          e.code = 400; throw e;
+          throw codedError(`Order value too small — minimum notional is ${minNotional}`, 400);
         }
       }
 
@@ -518,15 +566,15 @@ export async function placeSpotOrder(opts: {
       let effPrice: number;
       if (isMarketType && !isStopType) {
         const lastPx = Number(pair.lastPrice);
-        if (!Number.isFinite(lastPx) || lastPx <= 0) { const e: any = new Error("Market price unavailable"); e.code = 400; throw e; }
+        if (!Number.isFinite(lastPx) || lastPx <= 0) { throw codedError("Market price unavailable", 400); }
         effPrice = side === "buy" ? lastPx * (1 + marketSlippagePct) : lastPx * (1 - marketSlippagePct);
       } else if (isStopType && type === "stop_market") {
         const lastPx = Number(pair.lastPrice);
-        if (!Number.isFinite(lastPx) || lastPx <= 0) { const e: any = new Error("Market price unavailable"); e.code = 400; throw e; }
+        if (!Number.isFinite(lastPx) || lastPx <= 0) { throw codedError("Market price unavailable", 400); }
         effPrice = side === "buy" ? lastPx * (1 + marketSlippagePct) : lastPx * (1 - marketSlippagePct);
       } else {
         effPrice = Number(price);
-        if (!Number.isFinite(effPrice) || effPrice <= 0) { const e: any = new Error("limit price required"); e.code = 400; throw e; }
+        if (!Number.isFinite(effPrice) || effPrice <= 0) { throw codedError("limit price required", 400); }
       }
       void feeRate;
 
@@ -579,8 +627,7 @@ export async function placeSpotOrder(opts: {
     const crosses = await wouldCrossBook(pair.symbol, side, Number(order.price));
     if (crosses) {
       await cancelOrderAndRefund(order, userId, pair, vipTier, quoteWalletType);
-      const e: any = new Error("post_only order would cross the spread — order rejected");
-      e.code = 400; throw e;
+      throw codedError("post_only order would cross the spread — order rejected", 400);
     }
   }
 
@@ -589,8 +636,7 @@ export async function placeSpotOrder(opts: {
     const available = await availableQtyForSide(pair.symbol, side, Number(order.price));
     if (available < qtyNum) {
       await cancelOrderAndRefund(order, userId, pair, vipTier, quoteWalletType);
-      const e: any = new Error("Insufficient liquidity for Fill-Or-Kill order");
-      e.code = 400; throw e;
+      throw codedError("Insufficient liquidity for Fill-Or-Kill order", 400);
     }
   }
 
@@ -935,8 +981,8 @@ router.post("/orders", requireAuth, async (req, res): Promise<void> => {
       userId, vipTier, pairId, side, type, qty, price, stopPrice,
     });
     res.status(201).json(result.matched > 0 ? { ...result.order, matched: result.matched } : result.order);
-  } catch (e: any) {
-    if (e?.code) { res.status(e.code).json({ error: e.message }); return; }
+  } catch (e: unknown) {
+    if (e instanceof Error && "code" in e) { const coded = e as CodedError; res.status(coded.code).json({ error: coded.message }); return; }
     throw e;
   }
 });
@@ -946,7 +992,7 @@ router.post("/orders", requireAuth, async (req, res): Promise<void> => {
  * cancelled, pushes redis update. Throws Error with `.code` on failure.
  */
 export async function cancelSpotOrderById(userId: number, id: number): Promise<any> {
-  if (!id) { const e: any = new Error("id required"); e.code = 400; throw e; }
+  if (!id) { throw codedError("id required", 400); }
   const cancelled = await db.transaction(async (tx) => {
       // SECURITY: never let a real-user request mutate a bot order, even when
       // the bot account currently runs under the same user_id (e.g. admin).
@@ -956,10 +1002,10 @@ export async function cancelSpotOrderById(userId: number, id: number): Promise<a
         eq(ordersTable.userId, userId),
         eq(ordersTable.isBot, 0),
       )).for("update").limit(1);
-      if (!o) { const e: any = new Error("Order not found"); e.code = 404; throw e; }
-      if (!["open","partial","pending_trigger"].includes(o.status)) { const e: any = new Error(`Cannot cancel — status is ${o.status}`); e.code = 400; throw e; }
+      if (!o) { throw codedError("Order not found", 404); }
+      if (!["open","partial","pending_trigger"].includes(o.status)) { throw codedError(`Cannot cancel — status is ${o.status}`, 400); }
       const [pair] = await tx.select().from(pairsTable).where(eq(pairsTable.id, o.pairId)).limit(1);
-      if (!pair) { const e: any = new Error("Pair missing"); e.code = 500; throw e; }
+      if (!pair) { throw codedError("Pair missing", 500); }
       const remainingQty = Number(o.qty) - Number(o.filledQty);
       const remainingPrice = Number(o.price);
       // noLock=1: SL bracket leg — no balance was locked at placement; skip wallet refund.
@@ -1003,8 +1049,8 @@ router.post("/orders/:id/cancel", requireAuth, async (req, res): Promise<void> =
   try {
     const order = await cancelSpotOrderById(userId, id);
     res.json(order);
-  } catch (e: any) {
-    if (e?.code) { res.status(e.code).json({ error: e.message }); return; }
+  } catch (e: unknown) {
+    if (e instanceof Error && "code" in e) { const coded = e as CodedError; res.status(coded.code).json({ error: coded.message }); return; }
     throw e;
   }
 });
@@ -1018,16 +1064,16 @@ router.post("/orders/:id/cancel", requireAuth, async (req, res): Promise<void> =
  * for the route handler to translate into a status code.
  */
 export async function adminCancelSpotOrderById(id: number): Promise<any> {
-  if (!id) { const e: any = new Error("id required"); e.code = 400; throw e; }
+  if (!id) { throw codedError("id required", 400); }
   const cancelled = await db.transaction(async (tx) => {
     const [o] = await tx.select().from(ordersTable)
       .where(eq(ordersTable.id, id)).for("update").limit(1);
-    if (!o) { const e: any = new Error("Order not found"); e.code = 404; throw e; }
+    if (!o) { throw codedError("Order not found", 404); }
     if (!["open","partial","pending_trigger"].includes(o.status)) {
-      const e: any = new Error(`Cannot cancel — status is ${o.status}`); e.code = 400; throw e;
+      throw codedError(`Cannot cancel — status is ${o.status}`, 400);
     }
     const [pair] = await tx.select().from(pairsTable).where(eq(pairsTable.id, o.pairId)).limit(1);
-    if (!pair) { const e: any = new Error("Pair missing"); e.code = 500; throw e; }
+    if (!pair) { throw codedError("Pair missing", 500); }
     const adminRemainingQty = Number(o.qty) - Number(o.filledQty);
     const adminRemainingPrice = Number(o.price);
     // noLock=1: SL bracket leg — no balance was locked at placement; skip wallet refund.

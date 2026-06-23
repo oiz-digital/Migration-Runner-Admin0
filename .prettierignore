@@ -1,0 +1,8 @@
+node_modules
+dist
+.tsbuildinfo
+lib/api-client-react/src
+lib/api-zod/src
+pnpm-lock.yaml
+*.md
+attached_assets

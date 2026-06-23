@@ -27,6 +27,12 @@ import { sendWelcomeEmail } from "../lib/email";
 import { loadReferralConfig } from "./admin-referrals";
 import { screenOnboarding } from "../lib/sanctions";
 
+/** Create a typed error with an HTTP status code — avoids `any` casts. */
+interface CodedError extends Error { code: number }
+function codedError(message: string, code: number): CodedError {
+  return Object.assign(new Error(message), { code });
+}
+
 const router: IRouter = Router();
 
 // ─── Zod schemas ─────────────────────────────────────────────────────────
@@ -421,19 +427,19 @@ router.post("/auth/login/verify", validate(VerifyBody), async (req, res): Promis
     await db.transaction(async (tx) => {
       if (ch.requires.email) {
         const r = await consumeVerifiedOtp({ otpId: Number(emailOtpId), purpose: "login", userId: user.id, recipient: ch.recipientEmail || undefined, tx });
-        if (!r.ok) { const e: any = new Error(`Email OTP: ${r.error}`); e.code = 400; throw e; }
+        if (!r.ok) { throw codedError(`Email OTP: ${r.error}`, 400); }
       }
       if (ch.requires.phone) {
         const r = await consumeVerifiedOtp({ otpId: Number(phoneOtpId), purpose: "login", userId: user.id, recipient: ch.recipientPhone || undefined, tx });
-        if (!r.ok) { const e: any = new Error(`Phone OTP: ${r.error}`); e.code = 400; throw e; }
+        if (!r.ok) { throw codedError(`Phone OTP: ${r.error}`, 400); }
       }
       if (ch.requires.twofa) {
         const r = await consumeVerifiedOtp({ otpId: Number(twoFaOtpId), purpose: "2fa", userId: user.id, tx });
-        if (!r.ok) { const e: any = new Error(`2FA: ${r.error}`); e.code = 400; throw e; }
+        if (!r.ok) { throw codedError(`2FA: ${r.error}`, 400); }
       }
     });
-  } catch (e: any) {
-    if (e?.code) { res.status(e.code).json({ error: e.message }); return; }
+  } catch (e: unknown) {
+    if (e instanceof Error && "code" in e) { const coded = e as CodedError; res.status(coded.code).json({ error: coded.message }); return; }
     throw e;
   }
 
@@ -467,18 +473,18 @@ router.post("/auth/register/verify", validate(VerifyBody), async (req, res): Pro
       const upd: Record<string, unknown> = { updatedAt: new Date() };
       if (ch.requires.email) {
         const r = await consumeVerifiedOtp({ otpId: Number(emailOtpId), purpose: "signup", userId: user.id, recipient: ch.recipientEmail || undefined, tx });
-        if (!r.ok) { const e: any = new Error(`Email OTP: ${r.error}`); e.code = 400; throw e; }
+        if (!r.ok) { throw codedError(`Email OTP: ${r.error}`, 400); }
         upd.emailVerified = true;
       }
       if (ch.requires.phone) {
         const r = await consumeVerifiedOtp({ otpId: Number(phoneOtpId), purpose: "signup", userId: user.id, recipient: ch.recipientPhone || undefined, tx });
-        if (!r.ok) { const e: any = new Error(`Phone OTP: ${r.error}`); e.code = 400; throw e; }
+        if (!r.ok) { throw codedError(`Phone OTP: ${r.error}`, 400); }
         upd.phoneVerified = true;
       }
       await tx.update(usersTable).set(upd).where(eq(usersTable.id, user.id));
     });
-  } catch (e: any) {
-    if (e?.code) { res.status(e.code).json({ error: e.message }); return; }
+  } catch (e: unknown) {
+    if (e instanceof Error && "code" in e) { const coded = e as CodedError; res.status(coded.code).json({ error: coded.message }); return; }
     throw e;
   }
 
